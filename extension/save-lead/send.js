@@ -1,6 +1,6 @@
 async function send(data) {
-  const { endpoint } = await chrome.storage.local.get('endpoint');
-  if (!endpoint) throw new Error('Pehle extension icon dabao aur Web app URL save karo.');
+  const { webAppUrl: endpoint } = await chrome.storage.sync.get('webAppUrl');
+  if (!endpoint) throw new Error('Pehle extension Settings mein Web App URL save karo.');
   let reply;
   try {
     const r = await fetch(endpoint, { method: 'POST', body: JSON.stringify({ key: KEY, ...data }) });

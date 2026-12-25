@@ -1,7 +1,15 @@
-<!doctype html><meta charset="utf-8"><title>SSD Save Lead</title><link rel="stylesheet" href="style.css">
-<h1>SSD Save Lead</h1><button id="open">LinkedIn searches kholo</button>
-<label class="row"><input id="remind" type="checkbox"> Har ghante yaad dilao</label>
-<form id="f"><label for="endpoint">Web app URL</label>
-<input id="endpoint" type="url" required placeholder="https://script.google.com/macros/s/.../exec">
-<button class="plain">Save aur test karo</button></form><div id="status" role="status"></div>
-<script src="key.js"></script><script src="send.js"></script><script src="popup.js"></script>
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<style>
+body{font:14px Arial,sans-serif;width:285px;padding:14px;color:#172033}
+h2{font-size:17px;margin:0 0 8px}p{color:#5d6878;line-height:1.45}
+button{width:100%;padding:11px;border:0;border-radius:7px;background:#174ea6;color:white;font-weight:600;cursor:pointer;margin:6px 0}
+button.secondary{background:#edf2fa;color:#174ea6}
+</style></head>
+<body>
+<h2>SSD Save Lead</h2>
+<p>Open newest-post searches. Select relevant post text and right-click to save it to your Google Sheet.</p>
+<button id="open">Open all LinkedIn searches</button>
+<button class="secondary" id="options">Connect Google Sheet / Settings</button>
+<script src="popup.js"></script>
+</body></html>

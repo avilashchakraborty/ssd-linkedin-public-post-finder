@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<style>
+body{font:14px Arial,sans-serif;max-width:850px;margin:30px auto;padding:0 18px;color:#172033}
+label{display:block;font-weight:600;margin:16px 0 6px}
+input,textarea{box-sizing:border-box;width:100%;padding:9px;border:1px solid #c8d0dc;border-radius:6px}
+textarea{min-height:230px;font:13px monospace}
+button{padding:10px 16px;background:#174ea6;color:white;border:0;border-radius:6px;font-weight:600;cursor:pointer}
+.note{background:#f2f5f9;padding:12px;border-radius:7px;line-height:1.5}
+</style></head>
+<body>
+<h2>SSD Save Lead — Settings</h2>
+<p class="note">This helper opens LinkedIn content searches sorted by newest, reminds you, and saves only text you select. It does not auto-refresh LinkedIn or scrape pages in the background.</p>
+<label><input type="checkbox" id="enabled" style="width:auto"> Enable reminder</label>
+<label>Reminder interval in minutes (minimum 15)</label>
+<input id="minutes" type="number" min="15" max="1440">
+<label>Google Apps Script Web App URL (ending /exec)</label>
+<input id="url" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+<label>Searches (JSON array)</label>
+<textarea id="queries" spellcheck="false"></textarea>
+<p><button id="save">Save settings</button> <span id="status"></span></p>
+<script src="key.js"></script><script src="send.js"></script><script src="options.js"></script>
+</body></html>
