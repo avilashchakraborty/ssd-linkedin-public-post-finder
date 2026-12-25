@@ -1,57 +1,61 @@
 import os,time,logging,json
+from pathlib import Path
+from app import sheets
 from app.db import init_db,connect
-from app.config import POLL_SECONDS,MAX_POST_AGE_SECONDS,ENABLE_SEARXNG
+from app.config import POLL_SECONDS,MAX_POST_AGE_SECONDS,HEARTBEAT_FILE
 from app.classify import classify
 from app.freshness import validate
-from app import sheets
-from app.adapters import searxng,rss,greenhouse,lever
+from app.adapters import searxng,rss,greenhouse,ashby,hackernews,common
 logging.basicConfig(level=os.getenv("LOG_LEVEL","INFO"),format="%(asctime)s %(levelname)s %(message)s")
-ADAPTERS=([searxng.fetch] if ENABLE_SEARXNG else [])+[rss.fetch,greenhouse.fetch,lever.fetch]
-SKIPPED=set()
-def process(item):
+ADAPTERS=[rss.fetch,hackernews.fetch,greenhouse.fetch,ashby.fetch,searxng.fetch]
+STALE_LOGGED=set()
+def process(conn,item):
     title=(item.get("title") or "").strip(); url=(item.get("post_url") or "").strip()
     if not title or not url: return "invalid"
-    ok,age,reason=validate(item.get("published_at"),item.get("published_at_trusted",False),max_age_seconds=MAX_POST_AGE_SECONDS)
+    category,intent,score,qualified=classify(title,item["snippet"],item["source_type"],item["raw"].get("employment_type",""))
+    ok,age,reason=validate(item["published_at"],item["published_at_trusted"],max_age_seconds=MAX_POST_AGE_SECONDS)
     if not ok:
-        if url not in SKIPPED:
-            SKIPPED.add(url)
-            logging.info("SKIP %s age=%s title=%s url=%s",reason,f"{age/3600:.1f}h" if age is not None else "unknown",title[:80],url)
-        return reason
-    category,intent,score=classify(title,item.get("snippet",""))
-    payload={**item,"service_category":category,"intent_type":intent,"intent_score":score,
-      "post_age_seconds_at_discovery":age,"raw_json":json.dumps(item.get("raw",{}))}
-    with connect() as c:
-        cur=c.execute("""
+        if qualified and url not in STALE_LOGGED:
+            STALE_LOGGED.add(url)
+            logging.info("REJECT %s age=%s title=%s url=%s",reason,f"{age}s" if age is not None else "unknown",title[:80],url)
+        return "stale" if reason=="too_old" else "untrusted_time"
+    if not qualified: return "not_relevant"
+    lead=conn.execute("""
         INSERT INTO leads(source,source_type,source_record_id,title,post_url,snippet,author_name,company_name,country,
-        service_category,intent_type,intent_score,published_at,published_at_trusted,post_age_seconds_at_discovery,raw)
+          service_category,intent_type,intent_score,published_at,published_at_trusted,timestamp_evidence,
+          post_age_seconds_at_discovery,raw)
         VALUES(%(source)s,%(source_type)s,%(source_record_id)s,%(title)s,%(post_url)s,%(snippet)s,%(author_name)s,
-        %(company_name)s,%(country)s,%(service_category)s,%(intent_type)s,%(intent_score)s,%(published_at)s,
-        %(published_at_trusted)s,%(post_age_seconds_at_discovery)s,%(raw_json)s)
-        ON CONFLICT(post_url) DO NOTHING RETURNING *
-        """,payload)
-        lead=cur.fetchone()
+          %(company_name)s,%(country)s,%(category)s,%(intent)s,%(score)s,%(published_at)s,TRUE,%(timestamp_evidence)s,
+          %(age)s,%(raw_json)s)
+        ON CONFLICT(post_url) DO NOTHING RETURNING id""",
+        {**item,"title":title,"post_url":url,"category":category,"intent":intent,"score":score,"age":age,
+         "raw_json":json.dumps(item["raw"])}).fetchone()
     if not lead: return "duplicate"
-    logging.info("FRESH id=%s age=%ss intent=%s category=%s url=%s",lead["id"],age,intent,category,url)
+    logging.info("FRESH id=%s age=%ss intent=%s category=%s evidence=%s url=%s",lead["id"],age,intent,category,item["timestamp_evidence"],url)
     return "accepted"
 def cycle():
-    stats={"seen":0,"accepted":0,"stale":0,"untimestamped":0,"errors":0}
+    stats=dict.fromkeys(["seen","accepted","duplicate","stale","untrusted_time","not_relevant","invalid","sheet_rows_added","errors"],0)
     for adapter in ADAPTERS:
-        try:
-            items=adapter(); stats["seen"]+=len(items)
+        try: items=adapter()
+        except Exception: stats["errors"]+=1; logging.exception("Adapter failed: %s",adapter.__module__); continue
+        stats["seen"]+=len(items)
+        with connect() as conn:
             for item in items:
                 try:
-                    result=process(item)
-                    if result=="accepted": stats["accepted"]+=1
-                    elif result=="too_old": stats["stale"]+=1
-                    elif "timestamp" in result or "timezone" in result: stats["untimestamped"]+=1
+                    with conn.transaction(): stats[process(conn,item)]+=1
                 except Exception: stats["errors"]+=1; logging.exception("Record failed")
-        except Exception: stats["errors"]+=1; logging.exception("Adapter failed: %s",adapter.__module__)
+    stats["errors"]+=common.take_errors()
     if sheets.enabled():
         try: stats["sheet_rows_added"]=sheets.sync()
         except Exception: stats["errors"]+=1; logging.exception("Sheets sync failed; will retry next cycle")
+    with connect() as conn: conn.execute("INSERT INTO run_log(stats) VALUES(%s)",(json.dumps(stats),))
     logging.info("CYCLE %s",stats)
+    return stats
 def main():
-    init_db(); logging.info("SSD Finder online: poll=%ss max_age=%ss",POLL_SECONDS,MAX_POST_AGE_SECONDS)
+    init_db(); logging.info("SSD Finder online: poll=%ss max_age=%ss sheets=%s",POLL_SECONDS,MAX_POST_AGE_SECONDS,sheets.enabled())
     while True:
-        start=time.time(); cycle(); time.sleep(max(1,POLL_SECONDS-(time.time()-start)))
+        start=time.time()
+        try: cycle(); Path(HEARTBEAT_FILE).touch()
+        except Exception: logging.exception("Cycle failed; retrying")
+        time.sleep(max(1,POLL_SECONDS-(time.time()-start)))
 if __name__=="__main__": main()

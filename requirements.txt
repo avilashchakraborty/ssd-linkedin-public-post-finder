@@ -8,3 +8,4 @@ gspread==6.2.1
 google-auth==2.40.3
 openpyxl==3.1.5
 beautifulsoup4==4.13.4
+pytest==8.4.1

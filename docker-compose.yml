@@ -2,6 +2,7 @@ services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: &logs {driver: json-file, options: {max-size: 10m, max-file: "5"}}
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-ssd_leads}
       POSTGRES_USER: ${POSTGRES_USER:-ssd_leads}
@@ -12,9 +13,12 @@ services:
       interval: 10s
       timeout: 5s
       retries: 15
+  # Off by default: search engines block datacenter servers. Start with --profile searxng.
   searxng:
     image: searxng/searxng:latest
+    profiles: [searxng]
     restart: unless-stopped
+    logging: *logs
     environment:
       SEARXNG_BASE_URL: http://searxng:8080/
       SEARXNG_SECRET: ${SEARXNG_SECRET:?Set SEARXNG_SECRET in .env}
@@ -24,6 +28,7 @@ services:
   app:
     build: .
     restart: unless-stopped
+    logging: *logs
     env_file: .env
     command: ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "app.web:app"]
     ports: ["127.0.0.1:${WEB_PORT:-8080}:8080"]
@@ -32,11 +37,15 @@ services:
   worker:
     build: .
     restart: unless-stopped
+    logging: *logs
     env_file: .env
     command: ["python", "-m", "app.worker"]
     volumes: ["./credentials:/run/credentials:ro"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(time.time()-os.path.getmtime('/tmp/worker-heartbeat')>300)"]
+      interval: 60s
+      start_period: 120s
     depends_on:
       db: {condition: service_healthy}
-      searxng: {condition: service_started}
 volumes:
   postgres_data:
