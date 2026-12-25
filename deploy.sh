@@ -51,9 +51,9 @@ docker compose up -d --wait db
 step "F-H. Tests (separate throwaway database, no live data)"
 docker compose run --rm --no-deps -T worker python -m pytest -q tests </dev/null
 
-step "I. Start and run real discovery"
-docker compose --profile searxng up -d app worker
+step "I. Start public search and run real discovery"
 docker compose --profile searxng up -d --wait searxng
+docker compose --profile searxng up -d app worker
 for _ in $(seq 60); do docker compose logs --since 3m worker </dev/null 2>/dev/null | grep -q CYCLE && break; sleep 2; done
 docker compose ps
 docker compose logs --tail 15 worker </dev/null
