@@ -78,3 +78,16 @@ The VPS saver now classifies visible post text using a broad, zero-cost rule eng
 - Lead Type includes a heuristic confidence estimate. This is a rules-based classifier, not an AI model and not a guarantee of buying intent.
 
 The browser collector still only sees post cards LinkedIn has rendered in the currently open feed/content-search tab. It does not discover every LinkedIn post on the platform. Automatic refresh/collection may conflict with LinkedIn terms and can trigger account checks. The five-minute gate uses a timestamp estimate encoded in a post ID; that encoding is not officially documented, so treat it as best-effort rather than an authoritative publication timestamp.
+
+
+## Apify-style public search adapter (self-hosted, no Apify)
+The deployment enables the bundled SearXNG adapter by default. It runs a private SearXNG metasearch instance in Docker and submits six targeted public-web queries for LinkedIn post URLs covering staffing, agencies, recruitment partners, contract developers, marketing services and RFP/vendor requirements. Results are filtered to public LinkedIn post URLs, deduplicated, classified and written to the existing `Auto LinkedIn Leads` worksheet when Google Sheets credentials are configured.
+
+This is an **Apify-inspired public-search workflow**, not a clone of Apify's proprietary Actors or proxy infrastructure:
+- It does not log in to LinkedIn, use cookies, bypass CAPTCHAs, rotate proxies, or scrape authenticated pages.
+- Search engines may delay indexing LinkedIn posts by hours or days, omit posts, rate-limit or block the VPS IP. A 60-second polling interval means the search is checked every minute; it does **not** mean newly published posts will appear within one minute.
+- The LinkedIn post-ID timestamp is an undocumented estimate, not an authoritative original publication timestamp. If strict proof of original publication time is required, these LinkedIn search results cannot be certified as under five minutes old; records without trusted timestamps are rejected.
+- The worker logs per-cycle `seen`, `accepted`, `stale`, `untrusted_time`, `duplicate` and `errors` counters. Check with `docker compose logs -f worker`.
+- SearXNG uses public search engines according to their availability and terms. Do not increase query volume to evade rate limits.
+
+No paid API or Apify account is required. Search-result availability and freshness are not guaranteed.
