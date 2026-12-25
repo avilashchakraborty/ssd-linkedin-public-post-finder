@@ -16,5 +16,6 @@ def init_db():
           post_age_seconds_at_discovery INTEGER, contact_email TEXT DEFAULT '',
           contact_phone TEXT DEFAULT '', raw JSONB DEFAULT '{}'::jsonb
         )""")
+        c.execute("ALTER TABLE leads ADD COLUMN IF NOT EXISTS sheet_synced_at TIMESTAMPTZ")
         c.execute("CREATE INDEX IF NOT EXISTS leads_pub_idx ON leads(published_at DESC)")
         c.execute("CREATE INDEX IF NOT EXISTS leads_intent_idx ON leads(intent_type,intent_score DESC)")

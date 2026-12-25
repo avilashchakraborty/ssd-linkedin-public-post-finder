@@ -50,7 +50,7 @@ This project enables JSON in `searxng/settings.yml`. SearXNG API endpoint is `/s
 - Create a service account JSON key.
 - Put it at `credentials/google-service-account.json`.
 - Share the target spreadsheet with the service account `client_email` as Editor.
-- Set `SYNC_TO_GOOGLE_SHEETS=true`, `GOOGLE_SHEET_ID`, `GOOGLE_WORKSHEET=Fresh Leads`.
+- Set `SYNC_TO_GOOGLE_SHEETS=true`, `GOOGLE_SHEET_ID`, `GOOGLE_WORKSHEET=SSD Post Finder`. The tab is created if missing; the worker refuses to write to a tab that holds other data.
 - Restart worker: `docker compose up -d --build worker`.
 
 ## Dashboard / API / Excel

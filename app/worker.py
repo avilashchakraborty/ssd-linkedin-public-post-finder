@@ -3,6 +3,7 @@ from app.db import init_db,connect
 from app.config import POLL_SECONDS,MAX_POST_AGE_SECONDS,ENABLE_SEARXNG
 from app.classify import classify
 from app.freshness import validate
+from app import sheets
 from app.adapters import searxng,rss,greenhouse,lever
 logging.basicConfig(level=os.getenv("LOG_LEVEL","INFO"),format="%(asctime)s %(levelname)s %(message)s")
 ADAPTERS=([searxng.fetch] if ENABLE_SEARXNG else [])+[rss.fetch,greenhouse.fetch,lever.fetch]
@@ -31,11 +32,6 @@ def process(item):
         lead=cur.fetchone()
     if not lead: return "duplicate"
     logging.info("FRESH id=%s age=%ss intent=%s category=%s url=%s",lead["id"],age,intent,category,url)
-    if os.getenv("SYNC_TO_GOOGLE_SHEETS","false").lower()=="true":
-        try:
-            from app.sheets import append
-            append(lead)
-        except Exception: logging.exception("Sheets sync failed")
     return "accepted"
 def cycle():
     stats={"seen":0,"accepted":0,"stale":0,"untimestamped":0,"errors":0}
@@ -50,6 +46,9 @@ def cycle():
                     elif "timestamp" in result or "timezone" in result: stats["untimestamped"]+=1
                 except Exception: stats["errors"]+=1; logging.exception("Record failed")
         except Exception: stats["errors"]+=1; logging.exception("Adapter failed: %s",adapter.__module__)
+    if sheets.enabled():
+        try: stats["sheet_rows_added"]=sheets.sync()
+        except Exception: stats["errors"]+=1; logging.exception("Sheets sync failed; will retry next cycle")
     logging.info("CYCLE %s",stats)
 def main():
     init_db(); logging.info("SSD Finder online: poll=%ss max_age=%ss",POLL_SECONDS,MAX_POST_AGE_SECONDS)
