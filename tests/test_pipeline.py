@@ -95,3 +95,6 @@ def test_backoff_after_429(monkeypatch):
  ("Nice weather today","Other",False)])
 def test_classify(text,category,ok):
     c,_,_,q=classify(text,""); assert (c,q)==(category,ok)
+@pytest.mark.parametrize("title,ok",[("Senior Engineer (Contract)",True),("Data Scientist, Contractor",True),
+ ("Data Annotation Specialist, Contract",False),("Technical Sourcer | Engineering (Contract)",False),("Contracts Manager",False)])
+def test_classify_jobs(title,ok): assert classify(title,"contract developer","job_board")[3]==ok

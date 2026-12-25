@@ -17,7 +17,7 @@ def classify(title, snippet, source_type="", employment_type=""):
     if source_type=="job_board":
         # Long job descriptions mention "contract" in passing: trust only the title and declared type.
         contract=re.search(r"\b(?:contract|contractor|freelance|temporary)\b",f"{title or ''} {employment_type}".lower())
-        role=re.search(r"developer|engineer|programmer|software|data|devops|designer",(title or "").lower())
+        role=re.search(r"\b(?:developer|engineer|programmer|devops|designer|architect|data (?:scientist|analyst))s?\b",(title or "").lower())
         if contract and role: return "Contract developers","Hiring",80,True
         return "Other","Review",20,False
     category=next((name for name,p in CATEGORIES if re.search(p,text)),"Other")
