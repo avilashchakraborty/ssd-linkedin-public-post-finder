@@ -9,6 +9,7 @@ services:
       PGID: "1000"
       TZ: Asia/Kolkata
       TITLE: SSD Chrome
+      RESTART_APP: "true"  # reopen the browser if its window is closed
       CHROME_CLI: --load-extension=/config/ssd-save-lead https://www.linkedin.com/
     volumes: ["./data:/config"]
     ports: ["127.0.0.1:3010:3000"]
