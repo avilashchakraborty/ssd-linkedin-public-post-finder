@@ -1,15 +1,17 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <style>
-body{font:14px Arial,sans-serif;width:285px;padding:14px;color:#172033}
+body{font:14px Arial,sans-serif;width:300px;padding:14px;color:#172033}
 h2{font-size:17px;margin:0 0 8px}p{color:#5d6878;line-height:1.45}
 button{width:100%;padding:11px;border:0;border-radius:7px;background:#174ea6;color:white;font-weight:600;cursor:pointer;margin:6px 0}
 button.secondary{background:#edf2fa;color:#174ea6}
-</style></head>
-<body>
+#state{font-weight:700;margin:8px 0}
+.warn{font-size:11px;color:#8a4b08}
+</style></head><body>
 <h2>SSD Save Lead</h2>
-<p>Open newest-post searches. Select relevant post text and right-click to save it to your Google Sheet.</p>
-<button id="open">Open all LinkedIn searches</button>
-<button class="secondary" id="options">Connect Google Sheet / Settings</button>
-<script src="popup.js"></script>
-</body></html>
+<div id="state">Checking status…</div>
+<button id="toggle">Enable automatic scan</button>
+<button class="secondary" id="open">Open newest LinkedIn searches</button>
+<button class="secondary" id="options">Settings</button>
+<p class="warn">Auto mode reads rendered post cards in the current LinkedIn feed/search tab and reloads that tab every 60 seconds. Platform restrictions and account verification risks may apply.</p>
+<script src="popup.js"></script></body></html>
