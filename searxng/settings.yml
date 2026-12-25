@@ -1,0 +1,11 @@
+use_default_settings: true
+general:
+  instance_name: "SSD Private Search"
+search:
+  formats:
+    - html
+    - json
+server:
+  limiter: false
+  public_instance: false
+  secret_key: "REPLACE_WITH_SEARXNG_SECRET"
