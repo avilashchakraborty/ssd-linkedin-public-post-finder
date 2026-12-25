@@ -6,3 +6,5 @@ __pycache__/
 *.xlsx
 *.sql
 browser/data/
+browser/key.json
+browser/.env

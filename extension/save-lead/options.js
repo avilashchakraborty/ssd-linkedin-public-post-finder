@@ -28,10 +28,11 @@ document.getElementById("save").addEventListener("click", async () => {
       searches
     };
     await chrome.runtime.sendMessage({type:"SAVE_SETTINGS",settings:s});
-    if (!s.webAppUrl) { status.textContent = "Saved. Web App URL abhi khaali hai."; return; }
+    if (!SERVER_URL && !s.webAppUrl) { status.textContent = "Saved. Web App URL abhi khaali hai."; return; }
     status.textContent = "Saved. Sheet test ho rahi hai...";
     await send({test:true});
     status.textContent = "Sheet jud gayi!";
   } catch (e) { status.textContent = "Error: " + e.message; }
 });
 load();
+if (SERVER_URL) { const u = document.getElementById("url"); u.disabled = true; u.placeholder = "Zaroorat nahi, server se juda hai"; }

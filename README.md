@@ -52,3 +52,5 @@ The API is at 127.0.0.1:`WEB_PORT` and needs an `X-API-Key` header (`/api/leads`
 
 ## Chromium on the server (optional)
 `browser/install.sh` runs a Chromium desktop with the Save Lead extension loaded, limited to 2 GB RAM and 2 CPUs. It listens on 127.0.0.1 only. Open it with `ssh -N -L 3010:127.0.0.1:3010 root@YOUR_VPS_IP`, then http://localhost:3010. Stop it with `docker compose down` in `browser/`.
+
+There the extension saves through a small local service (`browser/saver.py`) and a Google service account key at `browser/key.json`, so no Apps Script web app is needed. The spreadsheet must be shared with the key's `client_email` as Editor. The installer needs `SAVE_KEY` (32 hex characters) and `SHEET_ID`.

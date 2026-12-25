@@ -17,3 +17,13 @@ services:
     mem_limit: 2g
     cpus: 2
     logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  # Only reachable from the browser container; writes saved leads to the sheet.
+  saver:
+    build: .
+    restart: unless-stopped
+    environment:
+      SHEET_ID: ${SHEET_ID:?}
+      SAVE_KEY: ${SAVE_KEY:?}
+    volumes: ["./key.json:/run/key.json:ro"]
+    mem_limit: 256m
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
