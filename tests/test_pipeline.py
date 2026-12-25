@@ -15,7 +15,7 @@ def ago(s): return datetime.now(timezone.utc)-timedelta(seconds=s)
 def linkedin(s,slug="buyer"): return f"https://www.linkedin.com/posts/{slug}_x-activity-{int(ago(s).timestamp()*1000)<<22}-ab"
 class Tab:
     def __init__(self,title,rows): self.title=title; self.rows=rows
-    def get_all_values(self): return [[str(c) for c in r] for r in self.rows]
+    def get_all_values(self): return [[str(c) for c in r] for r in self.rows] or [[]]   # as real gspread does
     def append_row(self,r,**k): self.rows.append(r)
     def append_rows(self,r,**k): self.rows+=r
 class Book:
@@ -79,6 +79,19 @@ def test_sheet_failure_is_retried(world,monkeypatch):
 def test_refuses_foreign_tab(world,monkeypatch):
     monkeypatch.setenv("GOOGLE_WORKSHEET","shivohamshiv")
     with pytest.raises(RuntimeError,match="refusing"): sheets.worksheet(world)
+def test_empty_tab_with_real_gspread():
+    import gspread
+    from gspread.http_client import HTTPClient
+    sent=[]
+    class Client(HTTPClient):
+        def __init__(self): pass
+        def values_get(self,*a,**k): return {"range":"x","majorDimension":"ROWS"}
+        def values_append(self,*a,**k): sent.append(a); return {}
+    meta={"sheetId":1,"title":"Auto LinkedIn Leads","index":0,"gridProperties":{"rowCount":1000,"columnCount":14}}
+    ws=gspread.Worksheet(None,meta,"id",Client())
+    assert ws.get_all_values()==[[]]
+    class One: worksheets=lambda self:[ws]
+    assert sheets.worksheet(One())[1]==[sheets.HEADERS] and len(sent)==1
 def test_backoff_after_429(monkeypatch):
     calls=[]
     class R:

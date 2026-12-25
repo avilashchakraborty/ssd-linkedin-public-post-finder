@@ -29,7 +29,7 @@ bash deploy.sh
 1. In Google Cloud, enable the Google Sheets API and create a service account with a JSON key.
 2. Save the key as `credentials/google-service-account.json`.
 3. Share the spreadsheet with the key's `client_email` as Editor.
-4. Run `bash deploy.sh` again. It creates the `Auto LinkedIn Leads` tab and checks that saved leads are in it.
+4. Run `SHEET_ID=your_spreadsheet_id bash deploy.sh`. Later runs keep that ID. It creates the `Auto LinkedIn Leads` tab and checks that saved leads are in it.
 
 The worker writes only to a tab with its own headers and refuses any other. Failed writes are retried every cycle without duplicates.
 

@@ -19,7 +19,7 @@ def worksheet(book):
     ws=next((w for w in book.worksheets() if w.title==name),None)
     if ws is None: ws=book.add_worksheet(title=name,rows=1000,cols=len(HEADERS))
     values=ws.get_all_values()
-    if not values:
+    if not any(any(row) for row in values):  # gspread returns [[]] for an empty tab
         ws.append_row(HEADERS,value_input_option="RAW"); values=[HEADERS]
     elif values[0][:len(HEADERS)]!=HEADERS:
         raise RuntimeError(f"Tab '{name}' holds other data; refusing to write. Set GOOGLE_WORKSHEET to a new name.")

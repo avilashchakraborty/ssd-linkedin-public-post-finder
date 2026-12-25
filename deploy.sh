@@ -5,7 +5,6 @@ main() {
 REPO=${REPO:-https://github.com/avilashchakraborty/ssd-linkedin-public-post-finder.git}
 BRANCH=${BRANCH:-claude/dreamy-johnson-do8938}
 DIR=${DIR:-/opt/ssd-public-post-finder}
-SHEET_ID=${SHEET_ID:-114QyBc3-hMO1a4nN-kz66M_TTs39UDJqIU7Il05a3qE}
 KEY=credentials/google-service-account.json
 step() { printf '\n=== %s\n' "$*"; }
 put() { # put NAME VALUE: set a line in .env
@@ -41,7 +40,8 @@ put POLL_SECONDS 60; put MAX_POST_AGE_SECONDS 300; put ENABLE_SEARXNG false
 put_if_empty ENABLE_HACKERNEWS true
 put_if_empty GREENHOUSE_BOARDS "$(sed -n 's/^GREENHOUSE_BOARDS=//p' .env.example)"
 put_if_empty ASHBY_BOARDS "$(sed -n 's/^ASHBY_BOARDS=//p' .env.example)"
-put GOOGLE_SHEET_ID "$SHEET_ID"; put GOOGLE_WORKSHEET "Auto LinkedIn Leads"
+[ -z "${SHEET_ID:-}" ] || put GOOGLE_SHEET_ID "$SHEET_ID"  # otherwise keep the saved one
+put GOOGLE_WORKSHEET "Auto LinkedIn Leads"
 if [ -s "$KEY" ]; then chmod 600 "$KEY"; put SYNC_TO_GOOGLE_SHEETS true; else put SYNC_TO_GOOGLE_SHEETS false; fi
 
 step "D. Build and start database"
@@ -61,7 +61,7 @@ docker compose logs --tail 15 worker </dev/null
 step "J. Google Sheet"
 if [ -s "$KEY" ]; then
   if docker compose exec -T worker python -m app.sheets </dev/null; then echo "SHEET OK"
-  else echo "SHEET NOT WORKING. Share the spreadsheet as Editor with:"; sed -n 's/.*"client_email": *"\([^"]*\)".*/\1/p' "$KEY"; fi
+  else echo "SHEET NOT WORKING, see the error above. If it says PermissionError, share the spreadsheet as Editor with:"; sed -n 's/.*"client_email": *"\([^"]*\)".*/\1/p' "$KEY"; fi
 else echo "NOT CONNECTED: $DIR/$KEY is missing. Leads are saved in the database until it is added."; fi
 step "DONE"
 }
