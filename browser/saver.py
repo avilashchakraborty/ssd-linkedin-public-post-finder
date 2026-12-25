@@ -25,7 +25,7 @@ def lead_type(s):
 def contact(s):
     email=re.search(r"[\w.+-]+@[\w-]+(\.[\w-]+)+",s); phone=re.search(r"\+\d[\d\s-]{8,15}\d|\b[6-9]\d{9}\b",s)
     return "; ".join(filter(None,[email and "Email "+email[0],phone and "Phone "+phone[0]])) or "None in post"
-def post_age(url,now):
+def post_age_label(age_seconds):
     m=re.match(r"https?://([a-z0-9-]+\.)*linkedin\.com/.*(?:activity|ugcPost|share)[-:](\d{19})(?!\d)",url,re.I)
     if not m: return NONE
     minutes=max(0,round((now.timestamp()-(int(m[2])>>22)/1000)/60))
@@ -36,9 +36,15 @@ def save(d):
         if d.get("test"): return {"ok":True}
         text=str(d.get("text") or "").strip()[:5000]; url=re.split(r"[?#]",str(d.get("url") or "").strip())[0]
         if not text: return {"ok":False,"error":"Post ka text khaali hai."}
+        now=datetime.now(timezone.utc)
+        age_seconds=post_age_seconds(url,now)
+        if d.get("auto_scan"):
+            if age_seconds is None:
+                return {"ok":False,"rejected":"missing_trustworthy_timestamp"}
+            if age_seconds < -30 or age_seconds > 300:
+                return {"ok":False,"rejected":"outside_5_minute_window","age_seconds":age_seconds}
         rows=[r+[""]*15 for r in values[1:]]
         if any(r[9]==url if url else r[8]==text for r in rows): return {"ok":True,"duplicate":True}
-        now=datetime.now(timezone.utc)
         ws.insert_row([max([int(r[0]) for r in rows if r[0].isdigit()],default=0)+1,
           now.astimezone(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y %H:%M IST"),lead_type(text),str(d.get("name") or "").strip() or NONE,
           NONE,NONE,NONE,post_age(url,now),text,url or NONE,NONE,contact(text),"","",""],2,value_input_option="RAW")
