@@ -1,7 +1,9 @@
+importScripts("key.js");
+
 const DEFAULTS = {
   reminderEnabled: true,
   reminderMinutes: 60,
-  webAppUrl: "",
+  autoScanEnabled: false,
   searches: [
     {label:"Contract staffing buyers", query:'("looking for" OR "need" OR "seeking") ("contract staffing" OR "staff augmentation" OR "IT staffing")'},
     {label:"Contract developers", query:'("need contract developers" OR "looking for Java developers" OR "contract Python developers")'},
@@ -38,6 +40,8 @@ async function resetReminder() {
 chrome.runtime.onInstalled.addListener(async () => {
   const current = await chrome.storage.sync.get(null);
   await chrome.storage.sync.set({...DEFAULTS, ...current});
+  const local = await chrome.storage.local.get({autoScanEnabled:false});
+  await chrome.storage.local.set(local);
   await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({
     id:"ssd-save-lead",
@@ -54,8 +58,8 @@ chrome.alarms.onAlarm.addListener(alarm => {
   chrome.notifications.create("ssd-save-lead-notice", {
     type:"basic",
     iconUrl:"icon.png",
-    title:"SSD Post Finder Leads",
-    message:"Time to review your newest LinkedIn searches. Click to open them."
+    title:"SSD Save Lead",
+    message:"Time to review your newest LinkedIn searches."
   });
 });
 
@@ -66,7 +70,6 @@ chrome.notifications.onClicked.addListener(async id => {
   }
 });
 
-// The link is confirmed in a small window, because a search page's address is not the post's link.
 async function openSave(info) {
   const onPost = /linkedin\.com\/(posts|feed\/update)\//.test(info.pageUrl || "");
   await chrome.storage.session.set({draft:{text:info.selectionText || "", url:onPost ? info.pageUrl : ""}});
@@ -82,6 +85,37 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === "SAVE_SETTINGS") {
     chrome.storage.sync.set(msg.settings).then(resetReminder)
       .then(() => sendResponse({ok:true}));
+    return true;
+  }
+  if (msg?.type === "GET_AUTO_STATE") {
+    chrome.storage.local.get({autoScanEnabled:false}).then(sendResponse);
+    return true;
+  }
+  if (msg?.type === "SET_AUTO_STATE") {
+    chrome.storage.local.set({autoScanEnabled:!!msg.enabled}).then(() => sendResponse({ok:true,enabled:!!msg.enabled}));
+    return true;
+  }
+  if (msg?.type === "AUTO_SAVE_BATCH") {
+    const leads = Array.isArray(msg.leads) ? msg.leads.slice(0,50) : [];
+    const payload = leads.map(x => ({
+      key: KEY,
+      auto_scan: true,
+      name: x.author || "",
+      text: x.text || "",
+      url: x.url || "",
+      headline: x.headline || "",
+      company: x.company || "",
+      location: x.location || ""
+    }));
+    Promise.all(payload.map(async item => {
+      const response = await fetch(SERVER_URL, {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(item)
+      });
+      return await response.json();
+    })).then(results => sendResponse({ok:true,results}))
+      .catch(error => sendResponse({ok:false,error:String(error)}));
     return true;
   }
 });
