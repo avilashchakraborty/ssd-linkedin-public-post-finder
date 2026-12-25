@@ -49,3 +49,6 @@ The API is at 127.0.0.1:`WEB_PORT` and needs an `X-API-Key` header (`/api/leads`
 
 ## Save Lead Chrome extension
 `extension/save-lead` saves text you select (right-click > Save Lead) to a `SSD Post Finder Leads` tab through the Apps Script web app in `extension/SaveLead.gs`. It opens searches only when clicked and never reads or refreshes pages. Put the same private random key in `key.js` and `SaveLead.gs`; do not commit it.
+
+## Chromium on the server (optional)
+`browser/install.sh` runs a Chromium desktop with the Save Lead extension loaded, limited to 2 GB RAM and 2 CPUs. It listens on 127.0.0.1 only. Open it with `ssh -N -L 3010:127.0.0.1:3010 root@YOUR_VPS_IP`, then http://localhost:3010. Stop it with `docker compose down` in `browser/`.
