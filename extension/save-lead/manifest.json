@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "SSD Save Lead",
+  "version": "1.0",
+  "description": "Saves the text you select into your leads sheet. Never reads pages on its own.",
+  "permissions": ["contextMenus", "storage", "alarms", "notifications"],
+  "host_permissions": ["https://script.google.com/*", "https://script.googleusercontent.com/*"],
+  "background": {"service_worker": "background.js"},
+  "action": {"default_popup": "popup.html", "default_title": "SSD Save Lead"},
+  "icons": {"128": "icon.png"}
+}

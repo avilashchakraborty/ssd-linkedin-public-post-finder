@@ -46,3 +46,6 @@ docker compose exec -T db pg_dump -U ssd_leads ssd_leads > backup.sql
 After editing `.env`: `docker compose up -d app worker`.
 
 The API is at 127.0.0.1:`WEB_PORT` and needs an `X-API-Key` header (`/api/leads`, `/export.xlsx`).
+
+## Save Lead Chrome extension
+`extension/save-lead` saves text you select (right-click > Save Lead) to a `Saved Leads` tab through the Apps Script web app in `extension/SaveLead.gs`. It opens searches only when clicked and never reads or refreshes pages. Put the same private random key in `key.js` and `SaveLead.gs`; do not commit it.
