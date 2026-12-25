@@ -47,23 +47,95 @@ def post_age_label(seconds):
         return f"{round(seconds / 3600)}h"
     return f"{round(seconds / 86400)}d"
 
-def lead_type(s):
-    t = s.lower()
-    staffing_terms = ("contract staffing", "staff augmentation", "it staffing", "contract developer",
-                      "contract engineer", "resource augmentation", "manpower supplier", "staffing vendor")
-    buying = re.search(r"\b(looking for|need|seeking|recommend|require|searching for|rfp|invite vendors)\b", t)
-    hiring = re.search(r"\b(we are hiring|hiring for|hiring|vacancy|job opening|contract role|contract position)\b", t)
-    if buying and any(term in t for term in staffing_terms):
-        return "Contract staffing requirement"
-    if buying and re.search(r"\b(agency|agencies|vendor|firm|partner)\b", t):
-        return "Buying intent"
-    if re.search(r"partner|white.?label|collaborat", t):
-        return "Partner needed"
-    if hiring and any(term in t for term in staffing_terms):
-        return "Contract staffing hiring"
+# Broad zero-cost intent rules. This deliberately recognises meaning patterns,
+# not only exact phrases such as "contract staffing" or "looking for an agency".
+HIRING_PATTERNS = [
+    r"\bwe(?:'re| are) hiring\b", r"\bnow hiring\b", r"\bhiring for\b",
+    r"\bjoin our team\b", r"\bjoin the team\b", r"\bopen positions?\b",
+    r"\b(job|career) openings?\b", r"\b(vacancies|vacancy)\b",
+    r"\bimmediate joiners?\b", r"\bapply now\b", r"\bwe are expanding our team\b",
+    r"\blooking for (?:a |an )?(?:senior |junior |experienced )?(?:developer|engineer|designer|marketer|recruiter|consultant|manager|analyst|specialist)\b",
+    r"\bseeking (?:a |an )?(?:developer|engineer|designer|marketer|recruiter|consultant|manager|analyst|specialist)\b",
+]
+BUYING_PATTERNS = [
+    r"\blooking for\b", r"\bneed (?:help|support|a partner|an agency|a vendor|external|outside|additional)\b",
+    r"\bseeking (?:a |an )?(?:agency|vendor|partner|provider|supplier|firm|team)\b",
+    r"\brecommend (?:a |an )?(?:agency|vendor|partner|provider|supplier|firm)\b",
+    r"\bany recommendations for\b", r"\bcan anyone recommend\b",
+    r"\brequest for proposal\b", r"\brfp\b", r"\binvite vendors\b",
+    r"\bvendor empanelment\b", r"\boutsourc(?:e|ing|ed)\b",
+    r"\bexternal (?:team|resources|support|developers|engineers)\b",
+    r"\bthird.party (?:team|provider|vendor|support)\b",
+    r"\bservice provider\b", r"\bimplementation partner\b",
+]
+STAFFING_TERMS = [
+    "contract staffing", "staff augmentation", "staff augmentation services",
+    "it staffing", "contract developer", "contract engineer", "contract role",
+    "contract position", "temporary staff", "temporary resource", "manpower",
+    "resource augmentation", "additional resources", "technical resources",
+    "engineering capacity", "development capacity", "project-based hiring",
+    "dedicated developers", "dedicated team", "offshore developers",
+    "nearshore developers", "on-demand talent", "flexible workforce",
+    "staffing partner", "recruitment partner", "staffing vendor"
+]
+SERVICE_TERMS = [
+    "agency", "agencies", "vendor", "supplier", "service provider", "partner",
+    "digital marketing", "performance marketing", "seo", "google ads",
+    "social media", "lead generation", "web development", "website",
+    "software development", "app development", "it services", "outsourcing",
+    "recruitment", "staffing", "consulting", "implementation"
+]
+EXPANSION_PATTERNS = [
+    r"\b(scaling|scale up|ramping up|expanding|expansion)\b",
+    r"\b(new project|multiple projects|upcoming projects|project pipeline)\b",
+    r"\b(increase|increasing|growing) (?:our )?(?:workload|capacity|team|operations|delivery)\b",
+    r"\b(cannot|can't|unable to) handle (?:the )?(?:workload|demand|projects|volume)\b",
+    r"\b(need|require) (?:more|additional|extra) (?:capacity|resources|people|talent|hands)\b",
+    r"\b(launching|launched) (?:a )?(?:new product|new service|new market)\b",
+]
+JOB_SEEKER_NEGATIVES = [
+    r"\bopen to work\b", r"\blooking for (?:a )?job\b",
+    r"\bseeking (?:a )?job\b", r"\blooking for new opportunities\b",
+    r"\bplease refer me\b", r"\breferral needed\b"
+]
+
+def has_any(patterns, text):
+    return any(re.search(p, text, re.I) for p in patterns)
+
+def classify_intent(text):
+    t = re.sub(r"\s+", " ", text or "").strip().lower()
+    if not t:
+        return None, 0.0
+    if has_any(JOB_SEEKER_NEGATIVES, t) and not has_any([r"\bwe(?:'re| are) hiring\b", r"\bjoin our team\b"], t):
+        return None, 0.0
+
+    hiring = has_any(HIRING_PATTERNS, t)
+    buying = has_any(BUYING_PATTERNS, t)
+    staffing = any(term in t for term in STAFFING_TERMS)
+    service = any(term in t for term in SERVICE_TERMS)
+    expansion = has_any(EXPANSION_PATTERNS, t)
+
+    if staffing and (buying or hiring):
+        return ("Contract staffing – buying requirement" if buying else "Contract staffing – hiring"), 0.96
     if hiring:
-        return "Company hiring"
-    return "Check post"
+        return "Company hiring", 0.93 if has_any(HIRING_PATTERNS[:8], t) else 0.82
+    if buying and service:
+        return "Buying intent – agency/vendor/service", 0.90
+    if buying:
+        return "Buying intent – external support", 0.78
+    if expansion and staffing:
+        return "Potential opportunity – staffing/capacity expansion", 0.76
+    if expansion and service:
+        return "Potential opportunity – business expansion", 0.70
+    if expansion:
+        return "Potential opportunity – expansion signal", 0.62
+    if re.search(r"\b(partnership|strategic partner|white.label|collaboration|channel partner)\b", t):
+        return "Partnership opportunity", 0.72
+    return None, 0.0
+
+def lead_type(s):
+    kind, score = classify_intent(s)
+    return kind or "Not a qualified lead", score
 
 def contact(s):
     email = re.search(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", s)
@@ -82,17 +154,15 @@ def save(d):
 
         now = datetime.now(timezone.utc)
         age_seconds = post_age_seconds(url, now)
-        kind = lead_type(text)
+        kind, confidence = lead_type(text)
 
-        # Auto-collected records fail closed: only keep a parseable LinkedIn post ID
-        # whose embedded timestamp estimate is within the last five minutes.
         if d.get("auto_scan"):
             if age_seconds is None:
                 return {"ok": False, "rejected": "missing_timestamp"}
             if age_seconds < -30 or age_seconds > 300:
                 return {"ok": False, "rejected": "outside_5_minute_window", "age_seconds": age_seconds}
-            if kind == "Check post":
-                return {"ok": False, "rejected": "not_buying_intent_or_hiring"}
+            if kind == "Not a qualified lead":
+                return {"ok": False, "rejected": "not_a_hiring_buying_or_opportunity_signal"}
 
         rows = [r + [""] * (len(HEADERS) - len(r)) for r in values[1:]]
         if any(r[9] == url for r in rows):
@@ -101,14 +171,14 @@ def save(d):
         next_id = max([int(r[0]) for r in rows if r[0].isdigit()], default=0) + 1
         captured = now.astimezone(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y %H:%M:%S IST")
         ws.insert_row([
-            next_id, captured, kind, str(d.get("name") or "").strip() or NONE,
+            next_id, captured, f"{kind} ({confidence:.0%})", str(d.get("name") or "").strip() or NONE,
             str(d.get("headline") or "").strip() or NONE,
             str(d.get("company") or "").strip() or NONE,
             str(d.get("location") or "").strip() or NONE,
             post_age_label(age_seconds), text, url,
             NONE, contact(text), "", "", ""
         ], 2, value_input_option="RAW")
-        return {"ok": True, "lead_type": kind, "age_seconds": age_seconds}
+        return {"ok": True, "lead_type": kind, "confidence": confidence, "age_seconds": age_seconds}
 
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
