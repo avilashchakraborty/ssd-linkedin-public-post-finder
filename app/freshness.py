@@ -8,5 +8,5 @@ def validate(published_at, trusted, now=None, max_age_seconds=300):
     age=int((now-published_at.astimezone(timezone.utc)).total_seconds())
     if age < -60: return False,age,"future_timestamp"
     age=max(0,age)
-    if age>max_age_seconds: return False,age,"older_than_five_minutes"
+    if age>max_age_seconds: return False,age,"too_old"
     return True,age,"fresh"

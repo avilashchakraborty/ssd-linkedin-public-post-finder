@@ -7,7 +7,7 @@ Self-hosted public-search monitor for Ubuntu 22.04/24.04 on Contabo. It does not
 - Searches public web indexes for LinkedIn public post URLs using buying-intent and hiring keywords.
 - Optionally monitors RSS feeds and public Greenhouse / Lever job boards.
 - Classifies snippets into contract staffing, digital marketing, recruitment, website development and corporate wellness.
-- Accepts a record only when the source returns a timezone-aware original publication timestamp no more than 300 seconds old.
+- Accepts a record only when the source returns a timezone-aware original publication timestamp no more than `MAX_POST_AGE_SECONDS` old (default 300).
 - Deduplicates by URL; stores accepted records in PostgreSQL; optionally syncs to Google Sheets and exports XLSX.
 
 ## Critical limitations
@@ -65,7 +65,11 @@ Use HTTPS and authentication before remote access; do not expose plain HTTP.
 Edit `QUERIES` in `app/adapters/searxng.py`, then rebuild worker:
 `docker compose up -d --build worker`
 
+## Google Alerts as a source
+Create an alert at https://www.google.com/alerts with "Deliver to: RSS feed", then put the feed URLs (comma-separated) in `RSS_FEED_URLS`. Set `ENABLE_SEARXNG=false` if upstream search engines block the server. The alert's own time is never used as the post time.
+
 ## Timestamp policy
+For LinkedIn URLs without a source timestamp, the creation time is read from the post ID in the URL. This is widely observed but not documented by LinkedIn. LinkedIn URLs without an ID are rejected.
 Only explicit timezone-aware source publication timestamps are trusted. Never substitute search crawl time, first_discovered_at, or a human-readable relative age unless it is a documented original-publication field. Missing, ambiguous, stale and implausibly future timestamps are rejected.
 
 ## Maintenance

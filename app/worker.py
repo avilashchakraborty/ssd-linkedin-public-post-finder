@@ -1,16 +1,21 @@
 import os,time,logging,json
 from app.db import init_db,connect
-from app.config import POLL_SECONDS,MAX_POST_AGE_SECONDS
+from app.config import POLL_SECONDS,MAX_POST_AGE_SECONDS,ENABLE_SEARXNG
 from app.classify import classify
 from app.freshness import validate
 from app.adapters import searxng,rss,greenhouse,lever
 logging.basicConfig(level=os.getenv("LOG_LEVEL","INFO"),format="%(asctime)s %(levelname)s %(message)s")
-ADAPTERS=[searxng.fetch,rss.fetch,greenhouse.fetch,lever.fetch]
+ADAPTERS=([searxng.fetch] if ENABLE_SEARXNG else [])+[rss.fetch,greenhouse.fetch,lever.fetch]
+SKIPPED=set()
 def process(item):
     title=(item.get("title") or "").strip(); url=(item.get("post_url") or "").strip()
     if not title or not url: return "invalid"
     ok,age,reason=validate(item.get("published_at"),item.get("published_at_trusted",False),max_age_seconds=MAX_POST_AGE_SECONDS)
-    if not ok: return reason
+    if not ok:
+        if url not in SKIPPED:
+            SKIPPED.add(url)
+            logging.info("SKIP %s age=%s title=%s url=%s",reason,f"{age/3600:.1f}h" if age is not None else "unknown",title[:80],url)
+        return reason
     category,intent,score=classify(title,item.get("snippet",""))
     payload={**item,"service_category":category,"intent_type":intent,"intent_score":score,
       "post_age_seconds_at_discovery":age,"raw_json":json.dumps(item.get("raw",{}))}
@@ -41,7 +46,7 @@ def cycle():
                 try:
                     result=process(item)
                     if result=="accepted": stats["accepted"]+=1
-                    elif result=="older_than_five_minutes": stats["stale"]+=1
+                    elif result=="too_old": stats["stale"]+=1
                     elif "timestamp" in result or "timezone" in result: stats["untimestamped"]+=1
                 except Exception: stats["errors"]+=1; logging.exception("Record failed")
         except Exception: stats["errors"]+=1; logging.exception("Adapter failed: %s",adapter.__module__)

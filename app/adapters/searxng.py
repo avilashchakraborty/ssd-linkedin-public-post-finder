@@ -1,8 +1,8 @@
 import os
-from urllib.parse import urlparse
 from dateutil import parser
 from datetime import timezone
 from app.adapters.common import get
+from app.linkedin import canonical,is_linkedin,post_time
 QUERIES = [
  'site:linkedin.com/posts ("looking for" OR "need" OR "seeking") ("contract staffing" OR "staff augmentation" OR "IT staffing")',
  'site:linkedin.com/posts ("looking for" OR "need") ("digital marketing agency" OR "SEO agency" OR "lead generation agency")',
@@ -27,9 +27,10 @@ def fetch():
             for r in data.get("results",[]):
                 url=(r.get("url") or "").strip(); title=(r.get("title") or "").strip()
                 if not url or not title: continue
-                host=urlparse(url).netloc.lower()
-                if not host.endswith("linkedin.com") or not ("/posts/" in url or "/feed/update/" in url): continue
+                if not is_linkedin(url) or not ("/posts/" in url or "/feed/update/" in url): continue
+                url=canonical(url)
                 pub,trusted=parse_date(r.get("publishedDate") or r.get("published_date"))
+                if not trusted: pub=post_time(url); trusted=pub is not None
                 out.append({"source":"SearXNG public search","source_type":"public_search","source_record_id":url,
                   "title":title,"post_url":url,"snippet":r.get("content","") or "",
                   "author_name":"","company_name":"","country":"","published_at":pub,

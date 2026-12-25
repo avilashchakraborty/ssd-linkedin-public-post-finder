@@ -2,6 +2,7 @@ import os,io,secrets
 from flask import Flask,request,jsonify,send_file,abort
 from openpyxl import Workbook
 from app.db import connect
+from app.config import MAX_POST_AGE_SECONDS
 app=Flask(__name__)
 def auth():
     expected=os.getenv("APP_API_KEY","")
@@ -20,7 +21,7 @@ def home():
     esc=lambda x:str(x or "").replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace('"',"&quot;")
     html=["<!doctype html><meta name='viewport' content='width=device-width'><title>SSD Finder</title>",
       "<style>body{font:14px system-ui;max-width:1200px;margin:30px auto;padding:0 16px;color:#17251d}table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}a{color:#08794d}</style>",
-      f"<h1>SSD LinkedIn Public Post Finder</h1><p>Qualified fresh posts: <b>{total}</b></p><p>Strict rule: trusted original timestamp, age 0–300 seconds.</p>",
+      f"<h1>SSD LinkedIn Public Post Finder</h1><p>Qualified fresh posts: <b>{total}</b></p><p>Strict rule: trusted original timestamp, age 0–{MAX_POST_AGE_SECONDS} seconds.</p>",
       "<table><tr><th>ID</th><th>Post</th><th>Age sec</th><th>Intent</th><th>Category</th><th>Score</th><th>Source</th></tr>"]
     for r in rows: html.append(f"<tr><td>{r['id']}</td><td><a target='_blank' rel='noreferrer' href='{esc(r['post_url'])}'>{esc(r['title'][:160])}</a></td><td>{r['post_age_seconds_at_discovery']}</td><td>{esc(r['intent_type'])}</td><td>{esc(r['service_category'])}</td><td>{r['intent_score']}</td><td>{esc(r['source'])}</td></tr>")
     html.append("</table><p>Undated or untrusted search results are rejected, not labelled fresh.</p>")
