@@ -54,3 +54,15 @@ The API is at 127.0.0.1:`WEB_PORT` and needs an `X-API-Key` header (`/api/leads`
 `browser/install.sh` runs a Chromium desktop with the Save Lead extension loaded, limited to 2 GB RAM and 2 CPUs. It listens on 127.0.0.1 only. Open it with `ssh -N -L 3010:127.0.0.1:3010 root@YOUR_VPS_IP`, then http://localhost:3010. Stop it with `docker compose down` in `browser/`.
 
 There the extension saves through a small local service (`browser/saver.py`) and a Google service account key at `browser/key.json`, so no Apps Script web app is needed. The spreadsheet must be shared with the key's `client_email` as Editor. The installer needs `SAVE_KEY` (32 hex characters) and `SHEET_ID`.
+
+
+## Automatic LinkedIn feed collector (experimental)
+The same Chromium profile can now load an automatic collector alongside the manual Save Lead feature.
+
+- Open LinkedIn Feed or a LinkedIn content-search results tab in the Chromium desktop.
+- Click the SSD extension and choose **Enable automatic scan**.
+- It reads post cards already rendered in that page, sends visible post text/author/company/post URL to the local saver, then reloads that LinkedIn tab on a best-effort 60-second cycle.
+- The saver accepts auto-collected records only when a LinkedIn post ID is present and its embedded creation-time estimate is no more than 300 seconds old. It rejects unknown or stale timestamps and duplicates.
+- No CAPTCHA bypass, stealth, proxy rotation, private API calls, or cookie extraction is included.
+- This is experimental: LinkedIn DOM changes can break selectors, browser challenges can stop it, and automated collection/refresh may violate LinkedIn terms or trigger account restrictions. Use at your own discretion. Do not use this on an account you cannot afford to lose.
+- The Chrome extension does not create leads from content it cannot see. Keep the LinkedIn feed/search tab open in the Chromium session.
