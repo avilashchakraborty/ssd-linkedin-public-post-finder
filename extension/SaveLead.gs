@@ -1,6 +1,6 @@
 // Second file in the same Apps Script project as the Auto Leads code; it reuses that file's helpers.
 const SAVE_KEY = 'PUT_YOUR_KEY_HERE';
-const SAVE_TAB = 'Saved Leads';
+const SAVE_TAB = 'SSD Post Finder Leads';
 
 function doPost(e) {
   const reply = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
