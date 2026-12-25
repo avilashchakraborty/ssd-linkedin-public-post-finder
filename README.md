@@ -66,3 +66,15 @@ The same Chromium profile can now load an automatic collector alongside the manu
 - No CAPTCHA bypass, stealth, proxy rotation, private API calls, or cookie extraction is included.
 - This is experimental: LinkedIn DOM changes can break selectors, browser challenges can stop it, and automated collection/refresh may violate LinkedIn terms or trigger account restrictions. Use at your own discretion. Do not use this on an account you cannot afford to lose.
 - The Chrome extension does not create leads from content it cannot see. Keep the LinkedIn feed/search tab open in the Chromium session.
+
+
+## Broad hiring and opportunity classification (updated)
+The VPS saver now classifies visible post text using a broad, zero-cost rule engine rather than requiring exact phrases such as "contract staffing":
+- Company hiring: hiring announcements, join-our-team, open positions, vacancies, role-specific searches.
+- Contract staffing: contract roles, staff augmentation, technical capacity, dedicated/offshore resources and related language.
+- Buying intent: requests for agencies, vendors, service providers, external teams, recommendations, RFPs and outsourcing support.
+- Indirect signals: expansion, new projects, workload/capacity pressure and resource needs. These are labelled as potential opportunities with lower confidence, not confirmed buyers.
+- Job-seeker posts such as "open to work" or "looking for a job" are excluded.
+- Lead Type includes a heuristic confidence estimate. This is a rules-based classifier, not an AI model and not a guarantee of buying intent.
+
+The browser collector still only sees post cards LinkedIn has rendered in the currently open feed/content-search tab. It does not discover every LinkedIn post on the platform. Automatic refresh/collection may conflict with LinkedIn terms and can trigger account checks. The five-minute gate uses a timestamp estimate encoded in a post ID; that encoding is not officially documented, so treat it as best-effort rather than an authoritative publication timestamp.
