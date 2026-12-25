@@ -8,19 +8,19 @@
   const CYCLE_MS = 60000;
   let running = false;
 
-  function clean(s) { return (s || "").replace(/\\s+/g, " ").trim(); }
+  function clean(s) { return (s || "").replace(/\s+/g, " ").trim(); }
 
   function extractPostIdUrl(card) {
     const links = Array.from(card.querySelectorAll("a[href]"));
     for (const a of links) {
       const href = a.href || "";
-      if (/linkedin\\.com\\/(?:posts\\/|feed\\/update\\/)/i.test(href) &&
-          /(?:activity|ugcPost|share)[-:]\\d{19}/i.test(href)) {
+      if (/linkedin\.com\/(?:posts\/|feed\/update\/)/i.test(href) &&
+          /(?:activity|ugcPost|share)[-:]\d{19}/i.test(href)) {
         return href.split("?")[0].split("#")[0];
       }
     }
     const urn = card.getAttribute("data-urn") || card.querySelector("[data-urn]")?.getAttribute("data-urn") || "";
-    const m = urn.match(/urn:li:activity:(\\d{19})/);
+    const m = urn.match(/urn:li:activity:(\d{19})/);
     return m ? "https://www.linkedin.com/feed/update/urn:li:activity:" + m[1] + "/" : "";
   }
 
