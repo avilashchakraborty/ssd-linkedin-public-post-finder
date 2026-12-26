@@ -3,7 +3,7 @@
 set -euo pipefail
 main() {
 REPO=${REPO:-https://github.com/avilashchakraborty/ssd-linkedin-public-post-finder.git}
-BRANCH=${BRANCH:-claude/dreamy-johnson-do8938}
+BRANCH=${BRANCH:-ssd-v3-strict-linkedin}
 DIR=${DIR:-/opt/ssd-public-post-finder}
 KEY=credentials/google-service-account.json
 step() { printf '\n=== %s\n' "$*"; }
@@ -36,7 +36,7 @@ else
       -e "s/REPLACE_WITH_ANOTHER_LONG_RANDOM/$(openssl rand -hex 32)/" -e 's/^WEB_PORT=.*/WEB_PORT=8090/' .env.example > .env
 fi
 chmod 600 .env
-put POLL_SECONDS 60; put MAX_POST_AGE_SECONDS 300; put ENABLE_SEARXNG true
+put POLL_SECONDS 60; put MAX_POST_AGE_SECONDS 300; put LINKEDIN_ONLY true; put ENABLE_SEARXNG false
 put_if_empty ENABLE_HACKERNEWS true
 put_if_empty GREENHOUSE_BOARDS "$(sed -n 's/^GREENHOUSE_BOARDS=//p' .env.example)"
 put_if_empty ASHBY_BOARDS "$(sed -n 's/^ASHBY_BOARDS=//p' .env.example)"
@@ -51,9 +51,8 @@ docker compose up -d --wait db
 step "F-H. Tests (separate throwaway database, no live data)"
 docker compose run --rm --no-deps -T worker python -m pytest -q tests </dev/null
 
-step "I. Start public search and run real discovery"
-docker compose --profile searxng up -d --wait searxng
-docker compose --profile searxng up -d app worker
+step "I. Start strict worker (requires configured permitted feed)"
+docker compose up -d app worker
 for _ in $(seq 60); do docker compose logs --since 3m worker </dev/null 2>/dev/null | grep -q CYCLE && break; sleep 2; done
 docker compose ps
 docker compose logs --tail 15 worker </dev/null
