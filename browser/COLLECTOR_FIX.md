@@ -1,0 +1,7 @@
+# Collector scheduling repair (1.5.1)
+The previous script ran once eight seconds after document idle, then never started if the switch was enabled later. This update reacts to the switch and displays the last scan, post cards, missing timestamps, stale records, actual saves, duplicates and errors. It maintains the existing local Google Sheets saver and headers.
+Only run automated collection where the site and access permissions permit it. The repair does not provide an authorized LinkedIn feed, credentials, login automation, bypasses, alternative endpoints, or guaranteed fresh lead volume. It only handles normally rendered post cards on the selected page. The strict saver accepts automatic rows only with an unambiguous absolute timestamp from the post actor's time metadata. Relative labels and undocumented ID timestamps are not verified publication timestamps. Missing original time means zero accepted leads rather than fake freshness.
+The `Auto LinkedIn Leads` V3 feed worker is separate. This collector writes `SSD Post Finder Leads`.
+Deploy on the existing VPS using the commands provided separately; preserve browser data, key.js, .env and key.json. The extension is updated from the branch without merging the old browser tree.
+
+Every scan reports counts to the extension popup and logs an authenticated `AUTO_SCAN_STATUS` summary in the saver container (no post text or contact data in the status log).
