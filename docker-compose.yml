@@ -40,7 +40,7 @@ services:
     logging: *logs
     env_file: .env
     command: ["python", "-m", "app.worker"]
-    volumes: ["./credentials:/run/credentials:ro"]
+    volumes: ["./credentials:/run/credentials:ro", "./exports:/srv/exports"]
     healthcheck:
       test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(time.time()-os.path.getmtime('/tmp/worker-heartbeat')>300)"]
       interval: 60s
