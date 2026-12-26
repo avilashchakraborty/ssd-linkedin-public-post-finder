@@ -28,4 +28,7 @@ def classify(title, snippet, source_type="", employment_type=""):
     else: intent="Review"
     score=20+(40 if intent=="Buying intent" else 30 if intent=="Hiring" else 0)+(30 if category!="Other" else 0)
     score+=10 if re.search(r"\b(?:urgent|immediate|asap|rfp)\b",text) else 0
+    if source_type=="authorized_linkedin" and category=="Other":
+        if intent=="Hiring": category="General hiring"
+        elif intent=="Buying intent" and re.search(r"\b(?:agency|agencies|vendor|supplier|service provider|outsourcing|website|web development|software development|marketing|external team|contract staff)\b",text): category="Business services"
     return category,intent,min(score,100),category!="Other" and intent in ("Buying intent","Hiring")
