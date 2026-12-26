@@ -27,8 +27,29 @@ def tab(book):
     return ws, values
 
 def canonical_url(url):
-    p = urlsplit(url.strip())
-    return urlunsplit((p.scheme, p.netloc, p.path.rstrip("/"), "", ""))
+    try:
+        p=urlsplit(url.strip())
+        host=(p.hostname or "").lower()
+        if p.scheme!="https" or (host!="linkedin.com" and not host.endswith(".linkedin.com")) or p.username or p.password:
+            return ""
+        if not p.path.startswith(("/posts/","/feed/update/")):
+            return ""
+        m=re.search(r"(?:activity|ugcPost|share)[-:](\d{19})(?!\d)",p.path,re.I)
+        if m:
+            kind=re.search(r"(activity|ugcPost|share)[-:]\d{19}",p.path,re.I).group(1).lower()
+            return "https://www.linkedin.com/feed/update/urn:li:"+("ugcPost" if kind=="ugcpost" else kind)+":"+m[1]
+        return urlunsplit(("https","www.linkedin.com",p.path.rstrip("/"),"",""))
+    except ValueError:
+        return ""
+
+def verified_age(value,now):
+    if not isinstance(value,str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})",value):
+        return None
+    try:
+        d=datetime.fromisoformat(value.replace("Z","+00:00"))
+        return (now-d).total_seconds()
+    except (ValueError,OverflowError):
+        return None
 
 def post_age_seconds(url, now):
     # Best-effort timestamp estimate encoded in LinkedIn activity IDs; not an official LinkedIn timestamp.
@@ -143,29 +164,37 @@ def contact(s):
     return "; ".join(filter(None, [email and "Email " + email[0], phone and "Phone " + phone[0]])) or "None in post"
 
 def save(d):
+    if isinstance(d.get("scan_status"),dict):
+        keys=("cards","candidates","unknownTime","stale","sent","saved","duplicates","rejected","errors")
+        stats={k:d["scan_status"].get(k,0) for k in keys}
+        stats={k:v if type(v) is int and 0<=v<=100000 else 0 for k,v in stats.items()}
+        print("AUTO_SCAN_STATUS",json.dumps(stats),flush=True)
+        return {"ok":True}
     with LOCK:
-        ws, values = tab(open_book())
         if d.get("test"):
+            tab(open_book())
             return {"ok": True}
         text = str(d.get("text") or "").strip()[:5000]
         url = canonical_url(str(d.get("url") or ""))
-        if not text or not url or "linkedin.com" not in url.lower():
+        if not text or not url:
             return {"ok": False, "error": "LinkedIn post URL and text are required."}
 
         now = datetime.now(timezone.utc)
-        age_seconds = post_age_seconds(url, now)
+        auto = d.get("auto_scan") is True
+        age_seconds = verified_age(d.get("original_published_at"),now) if auto else post_age_seconds(url, now)
         kind, confidence = lead_type(text)
 
-        if d.get("auto_scan"):
+        if auto:
             if age_seconds is None:
                 return {"ok": False, "rejected": "missing_timestamp"}
-            if age_seconds < -30 or age_seconds > 300:
+            if age_seconds < 0 or age_seconds > 300:
                 return {"ok": False, "rejected": "outside_5_minute_window", "age_seconds": age_seconds}
             if kind == "Not a qualified lead":
                 return {"ok": False, "rejected": "not_a_hiring_buying_or_opportunity_signal"}
 
+        ws, values = tab(open_book())
         rows = [r + [""] * (len(HEADERS) - len(r)) for r in values[1:]]
-        if any(r[9] == url for r in rows):
+        if any(canonical_url(r[9]) == url for r in rows):
             return {"ok": True, "duplicate": True}
 
         next_id = max([int(r[0]) for r in rows if r[0].isdigit()], default=0) + 1
@@ -175,7 +204,7 @@ def save(d):
             str(d.get("headline") or "").strip() or NONE,
             str(d.get("company") or "").strip() or NONE,
             str(d.get("location") or "").strip() or NONE,
-            post_age_label(age_seconds), text, url,
+            (f"{age_seconds/60:.2f}m (post time)" if auto else ("~"+post_age_label(age_seconds) if age_seconds is not None else NONE)), text, url,
             NONE, contact(text), "", "", ""
         ], 2, value_input_option="RAW")
         return {"ok": True, "lead_type": kind, "confidence": confidence, "age_seconds": age_seconds}
