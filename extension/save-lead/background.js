@@ -95,6 +95,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     chrome.storage.local.set({autoScanEnabled:!!msg.enabled}).then(() => sendResponse({ok:true,enabled:!!msg.enabled}));
     return true;
   }
+  if (msg?.type === "AUTO_SCAN_STATUS") {
+    fetch(SERVER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:KEY,scan_status:msg.status||{}}),signal:AbortSignal.timeout(10000)})
+      .then(()=>sendResponse({ok:true})).catch(()=>sendResponse({ok:false}));
+    return true;
+  }
   if (msg?.type === "AUTO_SAVE_BATCH") {
     const leads = Array.isArray(msg.leads) ? msg.leads.slice(0,50) : [];
     const payload = leads.map(x => ({
@@ -105,16 +110,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       url: x.url || "",
       headline: x.headline || "",
       company: x.company || "",
-      location: x.location || ""
+      location: x.location || "",
+      original_published_at: x.original_published_at || ""
     }));
-    Promise.all(payload.map(async item => {
-      const response = await fetch(SERVER_URL, {
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify(item)
-      });
-      return await response.json();
-    })).then(results => sendResponse({ok:true,results}))
+    (async () => {
+      const results=[];
+      for(const item of payload) {
+        try {
+          const response=await fetch(SERVER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(item),signal:AbortSignal.timeout(15000)});
+          if(!response.ok) throw new Error("Saver HTTP "+response.status);
+          results.push(await response.json());
+        } catch(e) { results.push({ok:false,error:String(e)}); }
+      }
+      return results;
+    })().then(results => sendResponse({ok:true,results}))
       .catch(error => sendResponse({ok:false,error:String(error)}));
     return true;
   }
