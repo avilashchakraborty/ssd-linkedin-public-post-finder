@@ -11,3 +11,6 @@ ENABLE_HACKERNEWS = flag("ENABLE_HACKERNEWS", "true")
 REQUEST_TIMEOUT = max(5, int(os.getenv("REQUEST_TIMEOUT", "15")))
 USER_AGENT = os.getenv("USER_AGENT", "SSDPublicPostFinder/2.0")
 HEARTBEAT_FILE = "/tmp/worker-heartbeat"
+
+LINKEDIN_ONLY = flag("LINKEDIN_ONLY", "true")
+EXPORT_DIR = os.getenv("EXPORT_DIR", "/srv/exports")
