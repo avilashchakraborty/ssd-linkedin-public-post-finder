@@ -8,3 +8,5 @@ __pycache__/
 browser/data/
 browser/key.json
 browser/.env
+exports/
+.env.backup-*
