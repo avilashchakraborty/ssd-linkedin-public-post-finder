@@ -10,8 +10,9 @@ button.secondary{background:#edf2fa;color:#174ea6}
 </style></head><body>
 <h2>SSD Save Lead</h2>
 <div id="state">Checking status…</div>
+<p id="scanStatus" aria-live="polite">No scan reported yet.</p>
 <button id="toggle">Enable automatic scan</button>
 <button class="secondary" id="open">Open newest LinkedIn searches</button>
 <button class="secondary" id="options">Settings</button>
-<p class="warn">Auto mode reads rendered post cards in the current LinkedIn feed/search tab and reloads that tab every 60 seconds. Platform restrictions and account verification risks may apply.</p>
+<p class="warn">Auto mode reads only rendered posts on the open feed/search page. Use only where automated collection is permitted. It refuses unverified or older posts. No bypass or login-cookie access.</p>
 <script src="popup.js"></script></body></html>
